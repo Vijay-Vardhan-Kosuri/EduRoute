@@ -1,0 +1,78 @@
+name: Security Checks
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: "0 3 * * 1"
+
+jobs:
+  backend-security:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install security tools
+        run: |
+          pip install -r requirements/base.txt bandit pip-audit
+
+      - name: Run Bandit static security scan
+        run: bandit -r apps config -ll -x apps/*/migrations,apps/*/tests || true
+
+      - name: Audit Python dependencies
+        run: pip-audit -r requirements/base.txt || true
+
+      - name: Run Django deployment security check
+        env:
+          DJANGO_ENV: production
+          USE_SQLITE: "True"
+          DJANGO_SECRET_KEY: ci-deployment-check-key-with-sufficient-length-1234567890
+          DJANGO_DEBUG: "False"
+          DJANGO_ALLOWED_HOSTS: eduroute.example.com
+        run: python manage.py check --deploy --fail-level ERROR
+
+  frontend-security:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=high || true
+
+  secret-scanning:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

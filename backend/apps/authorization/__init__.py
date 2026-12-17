@@ -1,0 +1,1 @@
+"""Authorization app init."""

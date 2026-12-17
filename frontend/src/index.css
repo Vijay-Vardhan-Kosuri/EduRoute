@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink text-sm leading-5;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40;
+  }
+}
+
+.leaflet-container {
+  font-family: inherit;
+  z-index: 1;
+}
