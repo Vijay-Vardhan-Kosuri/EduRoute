@@ -56,7 +56,7 @@ jobs:
 
       - name: Run API integration & RBAC security test suites
         working-directory: backend
-        run: pytest tests/integration tests/security -v
+        run: pytest tests/test_acceptance_scenarios.py tests/test_rbac_security.py -v
 
       - name: Install frontend dependencies and build
         working-directory: frontend
